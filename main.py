@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import binascii
 
 from cryptutils import check_cbcpad
