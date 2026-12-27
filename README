@@ -1,49 +1,62 @@
 Catană Ioan-Alexandru
 
 === TLS ===
-`certs/ocw.cs.pub.ro.pem` was exported via the browser's GUI and inspected using the following commands:
+`certs/ocw.cs.pub.ro.pem` was exported via the browser's GUI and inspected using
+the following commands:
 openssl x509 -in certs/ocw.cs.pub.ro.pem -noout -text
 openssl x509 -in certs/ocw.cs.pub.ro.pem -noout -dates
 openssl x509 -in certs/ocw.cs.pub.ro.pem -noout -issuer
 openssl x509 -in certs/ocw.cs.pub.ro.pem -noout -subject
 openssl x509 -in certs/ocw.cs.pub.ro.pem -noout -pubkey
 
-Similarly, the certificates for www.google.com, www.amazon.com and www.microsoft.com were exported and analyzed.
+Similarly, the certificates for www.google.com, www.amazon.com and
+www.microsoft.com were exported and analyzed.
 I've identified these differences:
- - Microsft uses a different signature algorithm. Google and Amazon use sha256WithRSAencryption, but Microsoft uses
-   sha384WithRSAEncryption
- - Google uses a differernt public key algorithm. Microsoft and Amazon use rsaEncryption with 2048 bit keys, but Google
-   uses id-ecPublicKey with 256 bit keys.
- - Each certificate contains a different set of X509v3 extensions. Out of the three, only Amazon doesn't set
-   `x509v3 basic constraints: critical`. Microsoft uses two proprietary extensions: `Microsoft application policies
+ - Microsft uses a different signature algorithm. Google and Amazon use
+   sha256WithRSAencryption, but Microsoft uses sha384WithRSAEncryption
+ - Google uses a differernt public key algorithm. Microsoft and Amazon use
+   rsaEncryption with 2048 bit keys, but Google uses id-ecPublicKey with 256 bit
+   keys.
+ - Each certificate contains a different set of X509v3 extensions. Out of the
+   three, only Amazon doesn't set `x509v3 basic constraints: critical`.
+   Microsoft uses two proprietary extensions: `Microsoft application policies
    extension` and `Microsoft certificate template`
 
 Analyzed traffic:
 Q: How many ciphersuite does the client support?
-A: Traffic capture #1 lists 85 entries in the cipher suites section. Traffic capture #2 lists 15.
+A: Traffic capture #1 lists 85 entries in the cipher suites section. Traffic
+   capture #2 lists 15.
 Q: What could be the purpose of Extension: server_name?
-A: It tells the server which hostname the client wants (ocw.cs.pub.ro), so it can present the right certificate when
-   several sites share one IP.
+A: It tells the server which hostname the client wants (ocw.cs.pub.ro), so it
+   can present the right certificate when several sites share one IP.
 Q: What were the negotiated algorithms?
-A: Both use TLS 1.2, ECDHE on secp256r1, RSA authentication and no compression. In capture #1, the negotiated algorithm
-   was TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, and TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 in capture #2.
-Q: What information is sent in cleartext? It is critical? How would a downgrade attack be performed?
-A: The client hello and server hello, the server certificate chain, the ECDH public keys with the server's signature and
-   the new session ticket message are sent in cleartext, along with packet metadata such as IP addresses, ports and
-   sizes.
+A: Both use TLS 1.2, ECDHE on secp256r1, RSA authentication and no compression.
+   In capture #1, the negotiated algorithm was
+   TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, and
+   TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 in capture #2.
+Q: What information is sent in cleartext? It is critical? How would a downgrade
+   attack be performed?
+A: The client hello and server hello, the server certificate chain, the ECDH
+   public keys with the server's signature and the new session ticket message
+   are sent in cleartext, along with packet metadata such as IP addresses, ports
+   and sizes.
    
-   It is not critical for confidentiality, since no private keys or session secrets are exposed, but it is a privacy
-   issue, as an observer can tell which site was visited.
+   It is not critical for confidentiality, since no private keys or session
+   secrets are exposed, but it is a privacy issue, as an observer can tell which
+   site was visited.
    
-   A downgrade attack requires a man-in-the-middle that alters the client hello to leave only weak options, or breaks
-   handshakes to force a fallback to an older version. the finished messages detect simple tampering, so the attacker
-   also needs a weakness such as export DH (Logjam) or insecure version fallback (POODLE).
+   A downgrade attack requires a man-in-the-middle that alters the client hello
+   to leave only weak options, or breaks handshakes to force a fallback to an
+   older version. the finished messages detect simple tampering, so the attacker
+   also needs a weakness such as export DH (Logjam) or insecure version fallback
+   (POODLE).
 
 I have included screenshots for demonstration purposes.
 
 === CBC PADDING ORACLE ATTACK ===
-I've extracted the python code out of the Jupyter notebook into regular Python files. I find this easier to work with
-than notebooks.
+I've extracted the python code out of the Jupyter notebook into regular Python
+files. I find this easier to work with than notebooks.
 
-`main.py` contains the implementation. It is not AI generated (recent LLMS refuse to implement exploits). It is,
-however, heavily inspired by examples I've found on the internet (GitHub, Cryptopals, YouTube).
+`main.py` contains the implementation. It is not AI generated (recent LLMS
+refuse to implement exploits). It is, however, heavily inspired by examples I've
+found on the internet (GitHub, Cryptopals, YouTube).
